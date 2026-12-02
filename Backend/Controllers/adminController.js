@@ -138,6 +138,19 @@ export const createBlockedDate = async (req, res) => {
   }
 };
 
+export const createBlockedDatesForAllServices = async (req, res) => {
+  try {
+    const result = await Service.createBlockedDatesForAllServices(req.body);
+
+    res.status(201).json({
+      message: 'Blocked date added for all services.',
+      count: result.count,
+    });
+  } catch (e) {
+    fail(res, e);
+  }
+};
+
 // [Breakdown 1.2.1] Implement service and availability setup
 // Backend: remove blocked date
 // Delete a blocked date

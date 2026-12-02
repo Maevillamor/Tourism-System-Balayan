@@ -65,6 +65,7 @@ router.get('/blocked-dates', ...servicesAccessOnly, C.getBlockedDates);
 // [Breakdown 1.2.1] Implement service and availability setup
 // Backend: block a date for a service
 // Add blocked date
+router.post('/blocked-dates/all', ...servicesAccessOnly, C.createBlockedDatesForAllServices);
 router.post('/blocked-dates', ...servicesAccessOnly, C.createBlockedDate);
 
 // [Breakdown 1.2.1] Implement service and availability setup
