@@ -1,25 +1,19 @@
 import { pool } from '../Config/db.js';
+import { surveyWhere } from './surveyFilters.js';
 
-export const fetchRatings = async (from, to, service) => {
-  let sql = `SELECT sqd0, sqd1, sqd2, sqd3, sqd4, sqd5, sqd6, sqd7, sqd8
-             FROM survey_responses WHERE 1=1`;
-  const params = [];
+const NOT_APPLICABLE = 5;
+const QUESTIONS = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 
-  if (from) {
-    sql += ' AND COALESCE(survey_date, DATE(created_at)) >= ?';
-    params.push(from);
-  }
-  if (to) {
-    sql += ' AND COALESCE(survey_date, DATE(created_at)) <= ?';
-    params.push(to);
-  }
-  if (service) {
-    sql += ' AND service = ?';
-    params.push(service);
-  }
-
-  const [rows] = await pool.query(sql, params);
-  return rows;
+// Kinukuwenta sa database (hindi na kinukuha lahat ng sagot papunta sa Node).
+// Score = rating + 1 (1-5); favorable = Agree (3) o Strongly Agree (4); N/A (5) ay hindi kasama.
+export const aggregateRatings = async (from, to, service) => {
+  const { clause, params } = surveyWhere({ from, to, service });
+  const cols = QUESTIONS.map((i) => `
+    SUM(sqd${i} <> ${NOT_APPLICABLE}) AS answers${i},
+    SUM(CASE WHEN sqd${i} <> ${NOT_APPLICABLE} THEN sqd${i} + 1 ELSE 0 END) AS score${i},
+    SUM(sqd${i} IN (3, 4)) AS favorable${i}`).join(',');
+  const [[row]] = await pool.query(`SELECT COUNT(*) AS respondents, ${cols} FROM survey_responses ${clause}`, params);
+  return row;
 };
 
 export const fetchServices = async () => {

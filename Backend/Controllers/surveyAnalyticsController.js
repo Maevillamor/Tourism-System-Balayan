@@ -8,8 +8,8 @@ export const getSurveySummary = async (req, res) => {
     res.status(200).json(summary);
   } catch (e) {
     console.log(e);
-    res.status(e.status || 500).json({
-      message: e.status ? e.message : 'Unable to calculate the survey summary.',
+    res.status(e.statusCode || 500).json({
+      message: e.statusCode ? e.message : 'Unable to calculate the survey summary.',
     });
   }
 };

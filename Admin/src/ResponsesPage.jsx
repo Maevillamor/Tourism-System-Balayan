@@ -36,6 +36,7 @@ export default function ResponsesPage() {
   const [selected, setSelected] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [serviceOptions, setServiceOptions] = useState([]);
 
   const headers = { Authorization: `Bearer ${session.get()?.token || ""}` };
 
@@ -59,6 +60,23 @@ export default function ResponsesPage() {
   }, [logout]);
 
   useEffect(() => { load(applied); }, [applied, load]);
+
+  // Listahan ng services para sa picker
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const res = await fetch(`${API_BASE}/survey-responses/services`, {
+          headers: { Authorization: `Bearer ${session.get()?.token || ""}` },
+        });
+        const result = await res.json();
+        if (active && result.success) setServiceOptions(result.data);
+      } catch {
+        if (active) setServiceOptions([]);
+      }
+    })();
+    return () => { active = false; };
+  }, []);
 
   const setField = (key, value) => setDraft((d) => ({ ...d, [key]: value }));
 
@@ -143,8 +161,11 @@ export default function ResponsesPage() {
             </div>
             <div className="field">
               <label className="label" htmlFor="f-service">Service</label>
-              <input id="f-service" className="input" placeholder="Search service" value={draft.service}
-                onChange={(e) => setField("service", e.target.value)} />
+              <select id="f-service" className="input" value={draft.service}
+                onChange={(e) => setField("service", e.target.value)}>
+                <option value="">All services</option>
+                {serviceOptions.map((s) => <option key={s} value={s}>{s}</option>)}
+              </select>
             </div>
             <div className="field">
               <label className="label" htmlFor="f-client">Client type</label>

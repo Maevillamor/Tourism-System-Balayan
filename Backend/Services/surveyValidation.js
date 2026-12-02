@@ -1,18 +1,12 @@
 // 2.2.1 Validation for survey submissions
 
+import ValidationError from '../Utils/ValidationError.js';
+
 const CLIENT_TYPES = ['Citizen', 'Student', 'Business', 'Government (Employee or another agency)'];
 const SEX = ['Male', 'Female'];
 
 const CC2_NA = '5. N/A';
 const CC3_NA = '4. N/A';
-
-export class ValidationError extends Error {
-  constructor(errors) {
-    super(errors.join(' '));
-    this.status = 400;
-    this.errors = errors;
-  }
-}
 
 const text = (v) => (typeof v === 'string' ? v.trim() : v === undefined || v === null ? '' : String(v).trim());
 
@@ -22,12 +16,15 @@ const isRealDate = (s) => {
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
 };
 
+// Petsa ngayon sa Pilipinas (YYYY-MM-DD)
+const todayInPH = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' });
+
 // Returns a cleaned copy of the data, or throws ValidationError.
 export const validateSurvey = (input = {}) => {
   const errors = [];
   const data = {
     clientType: text(input.clientType),
-    date: text(input.date),
+    date: text(input.date) || todayInPH(), // laging may petsa: ngayon (oras sa Pilipinas) kung walang ipinadala
     sex: text(input.sex),
     age: text(input.age),
     region: text(input.region),
@@ -48,10 +45,11 @@ export const validateSurvey = (input = {}) => {
 
   // Personal details are optional, but must be valid when given
   if (data.date && !isRealDate(data.date)) errors.push('Date must be a valid date (YYYY-MM-DD).');
+  else if (data.date && data.date > todayInPH()) errors.push('The date cannot be in the future.');
   if (data.sex && !SEX.includes(data.sex)) errors.push('Sex must be Male or Female.');
   if (data.age) {
     const n = Number(data.age);
-    if (!Number.isInteger(n) || n < 0 || n > 120) errors.push('Age must be a whole number from 0 to 120.');
+    if (!Number.isInteger(n) || n < 0 || n > 99) errors.push('Age must be a whole number from 0 to 99.');
   }
   if (data.region.length > 100) errors.push('Region is too long (max 100 characters).');
 
@@ -82,6 +80,6 @@ export const validateSurvey = (input = {}) => {
 
   if (data.suggestions.length > 1000) errors.push('Suggestions are too long (max 1000 characters).');
 
-  if (errors.length) throw new ValidationError(errors);
+  if (errors.length) throw new ValidationError(400, errors.join(' '), errors);
   return data;
 };

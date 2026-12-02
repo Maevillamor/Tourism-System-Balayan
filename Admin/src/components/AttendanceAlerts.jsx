@@ -3,6 +3,9 @@ import { getAppointments, recordAttendance } from '../api.js';
 import '../attendanceAlerts.css';
 
 const MAX_VISIBLE = 4;
+const LOOKBACK_DAYS = 7;
+const pad = (n) => String(n).padStart(2, '0');
+const dayKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const REFRESH_MS = 30000;
 const TICK_MS = 10000;
 
@@ -30,9 +33,14 @@ const AttendanceAlerts = () => {
   const [busyId, setBusyId] = useState(null);
   const [errors, setErrors] = useState({});
 
+  // Confirmed appointments lang mula sa nakaraang linggo hanggang ngayon (hindi na lahat).
   const load = useCallback(async () => {
+    if (document.hidden) return; // huwag mag-poll kapag nakatago ang tab
+    const today = new Date();
+    const from = new Date(today);
+    from.setDate(from.getDate() - LOOKBACK_DAYS);
     try {
-      const data = await getAppointments();
+      const data = await getAppointments({ status: 'Confirmed', from: dayKey(from), to: dayKey(today) });
       setAppointments(Array.isArray(data) ? data : []);
     } catch {
       return;
@@ -43,10 +51,15 @@ const AttendanceAlerts = () => {
     load();
     const refresh = setInterval(load, REFRESH_MS);
     const tick = setInterval(() => setNow(new Date()), TICK_MS);
+    const onVisible = () => { if (!document.hidden) { setNow(new Date()); load(); } };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('appointments-changed', load);
 
     return () => {
       clearInterval(refresh);
       clearInterval(tick);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('appointments-changed', load);
     };
   }, [load]);
 
@@ -54,7 +67,7 @@ const AttendanceAlerts = () => {
     .filter((item) => {
       const start = startOf(item);
       return (
-        ['Pending', 'Confirmed'].includes(item.status) &&
+        item.status === 'Confirmed' &&
         !item.attendance &&
         !Number.isNaN(start.getTime()) &&
         start <= now

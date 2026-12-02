@@ -1,5 +1,6 @@
 import * as M from '../Models/analyticsModel.js';
-import { HttpError } from './appointmentService.js';
+import ValidationError from '../Utils/ValidationError.js';
+import { officeToday } from '../Utils/time.js';
 
 
 export const SUMMARY_STATUSES = [
@@ -8,10 +9,7 @@ export const SUMMARY_STATUSES = [
 
 const pad = (n) => String(n).padStart(2, '0');
 const toIso = (d) => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
-const todayStr = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-};
+const todayStr = () => officeToday(); // Philippine date, kahit UTC ang server
 
 function parseDate(value) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || '');
@@ -25,7 +23,7 @@ function parseDate(value) {
 
 export function getRanges(dateStr) {
   const date = parseDate(dateStr);
-  if (!date) throw new HttpError(400, 'Invalid date. Use the format YYYY-MM-DD.');
+  if (!date) throw new ValidationError(400, 'Invalid date. Use the format YYYY-MM-DD.');
 
   const weekStart = new Date(date);
   weekStart.setUTCDate(date.getUTCDate() - ((date.getUTCDay() + 6) % 7)); 
@@ -87,16 +85,16 @@ const minIso = (a, b) => (a < b ? a : b);
 export function resolveRange(fromInput, toInput) {
   const to = toInput || todayStr();
   const toDate = parseDate(to);
-  if (!toDate) throw new HttpError(400, 'Invalid end date. Use the format YYYY-MM-DD.');
+  if (!toDate) throw new ValidationError(400, 'Invalid end date. Use the format YYYY-MM-DD.');
 
   const from = fromInput || toIso(addDays(toDate, -29));
   const fromDate = parseDate(from);
-  if (!fromDate) throw new HttpError(400, 'Invalid start date. Use the format YYYY-MM-DD.');
+  if (!fromDate) throw new ValidationError(400, 'Invalid start date. Use the format YYYY-MM-DD.');
 
-  if (fromDate > toDate) throw new HttpError(400, 'The start date must not be later than the end date.');
+  if (fromDate > toDate) throw new ValidationError(400, 'The start date must not be later than the end date.');
 
   const days = Math.round((toDate - fromDate) / DAY_MS) + 1;
-  if (days > MAX_RANGE_DAYS) throw new HttpError(400, `Please choose a period of ${MAX_RANGE_DAYS} days or less.`);
+  if (days > MAX_RANGE_DAYS) throw new ValidationError(400, `Please choose a period of ${MAX_RANGE_DAYS} days or less.`);
 
   return { from, to, days };
 }

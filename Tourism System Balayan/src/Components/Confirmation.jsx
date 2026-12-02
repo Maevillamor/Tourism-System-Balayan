@@ -33,7 +33,7 @@ export default function Confirmation({ form, result, onNew, onTrack }) {
           <Item k="Service" v={form.serviceName} />
         </div>
         <Item k="Requested date & time" v={`${shortDate(form.date)} · ${fmtTime(form.time)}`} />
-        <p className="notice">A confirmation will be sent to <b>{form.mobile}</b>{form.email && <> and <b>{form.email}</b></>} once the office reviews your request. Please bring valid ID and supporting documents on your visit.</p>
+        <p className="notice">Please bring valid ID and supporting documents on your visit.</p>
       </div>
       <div className="actions foot">
         <button className="btn outline" onClick={onNew}>Book another appointment</button>

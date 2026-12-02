@@ -1,5 +1,6 @@
 import mysql from 'mysql2/promise';
 import 'dotenv/config';
+import { dbSsl } from './dbSsl.js';
 
 export const pool = mysql.createPool({
   host: process.env.DB_HOST || 'localhost',
@@ -10,5 +11,5 @@ export const pool = mysql.createPool({
   dateStrings: true, 
   waitForConnections: true,
   connectionLimit: process.env.VERCEL ? 3 : 10,
-  ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : undefined,
+  ssl: dbSsl(),
 });

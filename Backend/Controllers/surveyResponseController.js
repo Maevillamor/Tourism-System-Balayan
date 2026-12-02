@@ -23,6 +23,14 @@ export const getAll = async (req, res) => {
   }
 };
 
+export const getServices = async (req, res) => {
+  try {
+    res.json({ success: true, data: await S.getServiceOptions() });
+  } catch (err) {
+    fail(res, err);
+  }
+};
+
 export const getOne = async (req, res) => {
   try {
     const row = await S.getResponseById(req.params.id);
