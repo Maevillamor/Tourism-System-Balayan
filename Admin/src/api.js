@@ -126,6 +126,9 @@ export const getBlockedDates = (serviceId = '', token) => {
 export const createBlockedDate = (data, token) =>
   request('/admin/blocked-dates', { method: 'POST', body: data, token });
 
+export const createBlockedDatesForAllServices = (data, token) =>
+  request('/admin/blocked-dates/all', { method: 'POST', body: data, token });
+
 export const deleteBlockedDate = (id, token) =>
   request(`/admin/blocked-dates/${id}`, { method: 'DELETE', token });
 

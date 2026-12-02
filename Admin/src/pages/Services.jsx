@@ -7,6 +7,7 @@ import {
   changeServiceStatus,
   getBlockedDates,
   createBlockedDate,
+  createBlockedDatesForAllServices,
   deleteBlockedDate,
 } from '../api';
 
@@ -88,6 +89,7 @@ export default function Services({ accessToken }) {
   const nameInputRef = useRef(null);
 
   const [blockedServiceId, setBlockedServiceId] = useState('');
+  const [blockedFilterServiceId, setBlockedFilterServiceId] = useState('');
   const [blockedDate, setBlockedDate] = useState('');
   const [blockedLabel, setBlockedLabel] = useState('');
   const [addingBlocked, setAddingBlocked] = useState(false);
@@ -104,7 +106,7 @@ const [deletingBlocked, setDeletingBlocked] = useState(false);
     setServices((Array.isArray(data) ? data : []).map(normalizeService));
   }
 
-  async function loadBlockedDates(serviceId = blockedServiceId) {
+  async function loadBlockedDates(serviceId = blockedFilterServiceId) {
     const data = await getBlockedDates(serviceId, accessToken);
     setBlockedDates(Array.isArray(data) ? data : []);
   }
@@ -119,6 +121,17 @@ const [deletingBlocked, setDeletingBlocked] = useState(false);
       setError(getErrorMessage(err));
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleBlockedFilter(serviceId) {
+    setBlockedFilterServiceId(serviceId);
+    setError('');
+
+    try {
+      await loadBlockedDates(serviceId);
+    } catch (err) {
+      setError(getErrorMessage(err));
     }
   }
 
@@ -273,18 +286,29 @@ const [deletingBlocked, setDeletingBlocked] = useState(false);
     setAddingBlocked(true);
 
     try {
-      await createBlockedDate({
-        service_id: Number(blockedServiceId),
-        date: blockedDate,
-        label: blockedLabel.trim(),
-      }, accessToken);
+      let successMessage;
+      if (blockedServiceId === 'all') {
+        const result = await createBlockedDatesForAllServices({
+          date: blockedDate,
+          label: blockedLabel.trim(),
+        }, accessToken);
+        successMessage = `Blocked date added for all ${result.count} services.`;
+      } else {
+        await createBlockedDate({
+          service_id: Number(blockedServiceId),
+          date: blockedDate,
+          label: blockedLabel.trim(),
+        }, accessToken);
+        successMessage = 'Blocked date added successfully.';
+      }
 
       setBlockedDate('');
       setBlockedLabel('');
       await loadBlockedDates();
-      setNotice('Blocked date added successfully.');
+      setNotice(successMessage);
     } catch (err) {
       setError(getErrorMessage(err));
+      setNotice('');
     } finally {
       setAddingBlocked(false);
     }
@@ -619,7 +643,7 @@ async function executeDeleteBlockedDate() {
         <div className="services-section-heading">
           <div>
             <h2>Blocked Dates</h2>
-            <p>Prevent bookings on selected dates for a specific service.</p>
+            <p>Prevent bookings on selected dates for one or all services.</p>
           </div>
         </div>
 
@@ -632,6 +656,7 @@ async function executeDeleteBlockedDate() {
               required
             >
               <option value="">Select service</option>
+              <option value="all">All Services</option>
               {services.map((service) => (
                 <option key={service.id} value={service.id}>
                   {service.name}
@@ -674,7 +699,7 @@ async function executeDeleteBlockedDate() {
           <label className="services-field">
             Filter by Service
             <select
-              value={blockedServiceId}
+              value={blockedFilterServiceId}
               onChange={(e) => handleBlockedFilter(e.target.value)}
             >
               <option value="">All Services</option>

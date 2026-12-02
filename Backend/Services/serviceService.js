@@ -281,6 +281,27 @@ export async function createBlockedDate(data) {
   });
 }
 
+export async function createBlockedDatesForAllServices(data) {
+  const body = data || {};
+  const date = validateDate(body.date);
+  const label = String(body.label || '').trim();
+
+  if (label.length > 60) {
+    throw new HttpError(400, 'Blocked date label must not exceed 60 characters.');
+  }
+
+  const count = await M.createBlockedDatesForAllServices({
+    date,
+    label: label || null,
+  });
+
+  if (!count) {
+    throw new HttpError(400, 'No services are available to block.');
+  }
+
+  return { count };
+}
+
 // [Breakdown 1.2.1] Implement service and availability setup
 // Backend: remove blocked date
 // Delete a blocked date
