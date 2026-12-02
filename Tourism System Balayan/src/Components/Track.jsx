@@ -46,7 +46,7 @@ export default function Track({ initialRef, flash, onChange }) {
 
       <form className="card findbar" onSubmit={(e) => { e.preventDefault(); find(input); }}>
         <label className="field grow">Reference number
-          <input placeholder="TOB-2026-0142" value={input} autoComplete="off"
+          <input placeholder="TOB-2026-0001" value={input} autoComplete="off"
             onChange={(e) => setInput(e.target.value)} />
         </label>
         <button className="btn primary" disabled={loading}>{loading ? 'Searching…' : 'Find appointment'}</button>

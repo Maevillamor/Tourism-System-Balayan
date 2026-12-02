@@ -65,7 +65,6 @@ router.get('/blocked-dates', ...servicesAccessOnly, C.getBlockedDates);
 // [Breakdown 1.2.1] Implement service and availability setup
 // Backend: block a date for a service
 // Add blocked date
-router.post('/blocked-dates/all', ...servicesAccessOnly, C.createBlockedDatesForAllServices);
 router.post('/blocked-dates', ...servicesAccessOnly, C.createBlockedDate);
 
 // [Breakdown 1.2.1] Implement service and availability setup
@@ -80,7 +79,7 @@ router.delete('/blocked-dates/:id', ...servicesAccessOnly, C.deleteBlockedDate);
 // [Breakdown 1.2.3] Implement appointment schedule monitoring
 // Backend: same endpoint feeds the schedule monitoring views
 // TODO [Breakdown 1.2.3]: no dedicated endpoint for confirmed appointments grouped by day/week/month; the Schedule page loads all appointments and groups them in the browser.
-// TODO [Breakdown 1.2.2]: add a serviceId filter (and pagination) on the server; the service filter is currently applied client-side.
+// Filters: status (comma list), date, from, to, serviceId.
 // Admin and Staff can view appointments
 router.get(
   '/appointments',

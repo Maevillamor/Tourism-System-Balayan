@@ -1,9 +1,5 @@
 import * as surveyAnalyticsModel from '../Models/surveyAnalyticsModel.js';
-
-const NOT_APPLICABLE = 5;
-const FAVORABLE = [3, 4]; 
-
-const toScore = (value) => value + 1;
+import ValidationError from '../Utils/ValidationError.js';
 
 const round = (number, decimals) => Number(number.toFixed(decimals));
 
@@ -12,19 +8,17 @@ const isDate = (text) =>
   !Number.isNaN(Date.parse(text)) &&
   new Date(text).toISOString().slice(0, 10) === text;
 
-const badRequest = (message) => {
-  const err = new Error(message);
-  err.status = 400;
-  return err;
-};
+const badRequest = (message) => new ValidationError(400, message);
 
 export const getSurveySummary = async ({ from, to, service }) => {
   if (from && !isDate(from)) throw badRequest('Invalid start date. Use the format YYYY-MM-DD.');
   if (to && !isDate(to)) throw badRequest('Invalid end date. Use the format YYYY-MM-DD.');
   if (from && to && from > to) throw badRequest('The start date must not be later than the end date.');
 
-  const responses = await surveyAnalyticsModel.fetchRatings(from, to, service);
-  const services = await surveyAnalyticsModel.fetchServices();
+  const [row, services] = await Promise.all([
+    surveyAnalyticsModel.aggregateRatings(from, to, service),
+    surveyAnalyticsModel.fetchServices(),
+  ]);
 
   const questions = [];
   let allAnswers = 0;
@@ -32,19 +26,9 @@ export const getSurveySummary = async ({ from, to, service }) => {
   let allFavorable = 0;
 
   for (let i = 0; i <= 8; i++) {
-    let answers = 0;
-    let score = 0;
-    let favorable = 0;
-
-    for (const response of responses) {
-      const value = response[`sqd${i}`];
-
-      if (value === NOT_APPLICABLE) continue;
-
-      answers++;
-      score += toScore(value);
-      if (FAVORABLE.includes(value)) favorable++;
-    }
+    const answers = Number(row[`answers${i}`]) || 0;
+    const score = Number(row[`score${i}`]) || 0;
+    const favorable = Number(row[`favorable${i}`]) || 0;
 
     questions.push({
       id: `SQD${i}`,
@@ -59,16 +43,14 @@ export const getSurveySummary = async ({ from, to, service }) => {
     allFavorable += favorable;
   }
 
-  const overall = {
-    answers: allAnswers,
-    average: allAnswers ? round(allScore / allAnswers, 2) : null,
-    favorablePercent: allAnswers ? round((allFavorable / allAnswers) * 100, 1) : null,
-  };
-
   return {
-    respondents: responses.length,
+    respondents: Number(row.respondents) || 0,
     services,
-    overall,
+    overall: {
+      answers: allAnswers,
+      average: allAnswers ? round(allScore / allAnswers, 2) : null,
+      favorablePercent: allAnswers ? round((allFavorable / allAnswers) * 100, 1) : null,
+    },
     questions,
   };
 };

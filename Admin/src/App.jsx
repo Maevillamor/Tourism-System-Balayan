@@ -41,7 +41,7 @@ export default function App() {
 
         <Route
           path="/services"
-          element={<ServicesAccessGate />}
+          element={<RequireAuth roles={['Admin']}><ServicesAccessGate /></RequireAuth>}
         />
       </Route>
       <Route path="*" element={<Navigate to="/appointments" replace />} />

@@ -196,9 +196,8 @@
 .csm-page .nav-links { order: 3; width: 100%; margin: 0; gap: 20px; height: 40px; }
 .csm-page .btn-dark { padding: 10px 16px; }
 .csm-page .container { padding: 0 16px; }
-.csm-page .landing-form .landing-brand { padding: 12px 5%; }
-.csm-page .survey-header-nav { width: 100%; gap: 2px; }
-.csm-page .survey-header-nav a { padding: 8px 9px; font-size: 13px; }
+.csm-page .landing-card { padding: 24px 20px; }
+.csm-page .landing-card h1 { font-size: 24px; }
 .csm-page .hero h1 { font-size: 27px; }
 .csm-page .grid-3, .csm-page .grid-2, .csm-page .grid-choice { grid-template-columns: 1fr; }
 .csm-page .row-client { flex-direction: column; }
@@ -300,46 +299,12 @@
 .csm-page .sqd-cell { text-align: center !important; }
 
 /* ===== 2.1.2 Survey landing (QR scan) ===== */
-.csm-page .landing { min-height: 100vh; display: flex; flex-direction: column; }
-.csm-page .landing-wrap { width: 100%; max-width: 560px; margin: 0 auto; padding: 24px 16px 48px; }
-.csm-page .landing-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
-.csm-page .landing-brand img { width: 40px; height: 40px; object-fit: contain; }
-.csm-page .landing-form .landing-wrap { max-width: none; padding: 0 0 48px; }
-.csm-page .landing-form .landing-brand {
-  position: sticky;
-  top: 0;
-  z-index: 20;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  margin: 0 0 24px;
-  padding: 12px 6%;
-  background: rgba(255, 255, 255, 0.96);
-  border-bottom: 1px solid var(--line);
-  box-shadow: 0 4px 16px rgba(20, 40, 75, 0.08);
-}
-.csm-page .landing-form .survey-brand { display: flex; align-items: center; gap: 12px; }
-.csm-page .landing-form .survey-brand img { width: 48px; height: 48px; }
-.csm-page .landing-form .survey-brand-copy { display: flex; flex-direction: column; gap: 2px; }
-.csm-page .landing-form .survey-brand-copy strong { font-size: 18px; color: #153568; }
-.csm-page .landing-form .survey-brand-copy small { font-size: 11px; color: #71819b; }
-.csm-page .survey-header-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
-.csm-page .survey-header-nav a {
-  padding: 9px 11px;
-  border-radius: 8px;
-  color: #344969;
-  font-size: 14px;
-  font-weight: 600;
-  text-decoration: none;
-  white-space: nowrap;
-}
-.csm-page .survey-header-nav a:hover,
-.csm-page .survey-header-nav a[aria-current="page"] { background: #edf4ff; color: #1761b1; }
-.csm-page .survey-header-nav a:focus-visible { outline: 3px solid #1761b1; outline-offset: 2px; }
+.csm-page .landing { display: flex; flex-direction: column; }
+.csm-page .landing-wrap { width: 100%; max-width: 560px; margin: 0 auto; padding: 40px 16px 56px; }
+.csm-page .landing-form .landing-wrap { max-width: none; padding: 24px 0 56px; }
 .csm-page .landing-form .landing-card.landing-status { max-width: 560px; margin: 0 auto; }
-.csm-page .landing-card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 24px 20px; box-shadow: 0 2px 12px rgba(20, 40, 75, 0.06); }
-.csm-page .landing-card h1 { margin: 0 0 10px; font-size: 24px; line-height: 1.2; }
+.csm-page .landing-card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 32px 28px; box-shadow: 0 8px 24px rgba(20, 40, 75, 0.08); }
+.csm-page .landing-card h1 { margin: 0 0 12px; font-size: 28px; line-height: 1.2; }
 .csm-page .landing-card h2 { margin: 0 0 8px; font-size: 20px; }
 .csm-page .landing-card p { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
 .csm-page .landing-details { margin: 0 0 16px; padding: 12px 14px; background: var(--blue-soft); border-radius: 8px; display: grid; gap: 8px; font-size: 14px; }
@@ -367,3 +332,9 @@
 .gate-form input[aria-invalid="true"] { border-color: #c0392b; }
 .gate-form .gate-error { margin: 0; font-size: 13px; color: #c0392b; }
 .gate-form .btn { width: 100%; }
+/* Date field na naka-fix sa petsa ngayon */
+.csm-page .input-fixed { background: var(--stripe); color: var(--ink); cursor: default; }
+.csm-page .input-fixed::-webkit-calendar-picker-indicator { display: none; }
+
+/* Pareho ang kulay ng buong pahina ng survey (kasama ang bahaging nasa ilalim ng content) */
+body:has(.csm-page) { background: #f6f8fc; }

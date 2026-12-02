@@ -11,7 +11,7 @@ const NAV = [
   { to: '/analytics', label: 'Analytics', roles: ['Admin', 'Staff'] },
   { to: '/survey-qr', label: 'Survey QR', roles: ['Admin', 'Staff'] },
   { to: '/survey-responses', label: 'Survey Responses', roles: ['Admin', 'Staff'] },
-  { to: '/services', label: 'Services & availability', roles: ['Admin', 'Staff'] },
+  { to: '/services', label: 'Services & availability', roles: ['Admin'] },
 ];
 
 const ROLE_LABEL = { Admin: 'Office Admin', Staff: 'Office Staff' };

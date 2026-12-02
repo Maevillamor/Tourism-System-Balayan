@@ -1,6 +1,6 @@
-import { DEFAULT_API_BASE } from './config.js';
+import { API_BASE } from './config.js';
 
-const BASE = import.meta.env.VITE_API_URL || DEFAULT_API_BASE;
+const BASE = API_BASE;
 const KEY = 'tourism_admin_session';
 
 export const session = {
@@ -54,17 +54,12 @@ export const verifyServicesAccess = (password) =>
 
 export const adminMe = () => request('/admin/me');
 
+// Filters: status (o comma list), date, from, to, serviceId
 export const getAppointments = (filters = {}) => {
   const params = new URLSearchParams();
-
-  if (filters.status) {
-    params.set('status', filters.status);
-  }
-
-  if (filters.date) {
-    params.set('date', filters.date);
-  }
-
+  ['status', 'date', 'from', 'to', 'serviceId'].forEach((key) => {
+    if (filters[key]) params.set(key, filters[key]);
+  });
   const query = params.toString();
 
   return request(
@@ -126,9 +121,6 @@ export const getBlockedDates = (serviceId = '', token) => {
 export const createBlockedDate = (data, token) =>
   request('/admin/blocked-dates', { method: 'POST', body: data, token });
 
-export const createBlockedDatesForAllServices = (data, token) =>
-  request('/admin/blocked-dates/all', { method: 'POST', body: data, token });
-
 export const deleteBlockedDate = (id, token) =>
   request(`/admin/blocked-dates/${id}`, { method: 'DELETE', token });
 
@@ -155,6 +147,15 @@ export const getSurveySummary = (filters = {}) => {
   if (filters.service) params.set('service', filters.service);
   const query = params.toString();
   return request(`/admin/analytics/survey-summary${query ? `?${query}` : ''}`);
+};
+
+export const getSurveyResults = (filters = {}) => {
+  const params = new URLSearchParams();
+  if (filters.from) params.set('from', filters.from);
+  if (filters.to) params.set('to', filters.to);
+  if (filters.service) params.set('service', filters.service);
+  const query = params.toString();
+  return request(`/admin/analytics/survey-results${query ? `?${query}` : ''}`);
 };
 
 export const getSurveySuggestions = (filters = {}) => {

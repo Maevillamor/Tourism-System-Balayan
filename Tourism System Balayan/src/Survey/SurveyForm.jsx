@@ -32,7 +32,12 @@ function FieldError({ message }) {
 
 const CC2_NA = CC2[4]; // "5. N/A"
 const CC3_NA = CC3[3]; // "4. N/A"
-const today = () => new Date().toISOString().slice(0, 10);
+// Petsa ngayon ayon sa oras ng device (hindi UTC, para tama kahit madaling-araw sa Pilipinas)
+const today = () => {
+  const d = new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+};
 
 // Same rules as the backend (Services/surveyValidation.js)
 function validate(form, ratings) {
@@ -44,7 +49,7 @@ function validate(form, ratings) {
   if (form.date && form.date > today()) e.date = "The date cannot be in the future.";
   if (form.age !== "") {
     const n = Number(form.age);
-    if (!Number.isInteger(n) || n < 0 || n > 120) e.age = "Age must be a whole number from 0 to 120.";
+    if (!Number.isInteger(n) || n < 0 || n > 99) e.age = "Age must be a whole number from 0 to 99.";
   }
   if (form.region.length > 100) e.region = "Region is too long (max 100 characters).";
 
@@ -64,7 +69,8 @@ function validate(form, ratings) {
 
 // 2.1.2: kapag galing sa QR scan, may "token" at "initial" (service at date galing sa link)
 export default function SurveyForm({ token = "", initial = {}, hideHero = false, onSubmitted }) {
-  const [form, setForm] = useState({ ...EMPTY_FORM, ...initial });
+  // Naka-set na agad sa petsa ngayon; bawal ang mas huling petsa (max={today()} sa date input)
+  const [form, setForm] = useState({ ...EMPTY_FORM, ...initial, date: today() });
   const [ratings, setRatings] = useState({});
   const [sent, setSent] = useState(false);
   const [errors, setErrors] = useState({});
@@ -134,7 +140,7 @@ export default function SurveyForm({ token = "", initial = {}, hideHero = false,
       const result = await res.json();
 
       if (result.success) {
-        setForm({ ...EMPTY_FORM, ...initial }); // nililinis ang mga sagot
+        setForm({ ...EMPTY_FORM, ...initial, date: today() }); // nililinis ang mga sagot
         setRatings({});                          // nililinis ang SQD0 hanggang SQD8
         setSent(true);
         onSubmitted?.();
@@ -189,7 +195,7 @@ export default function SurveyForm({ token = "", initial = {}, hideHero = false,
             <SectionTitle number="01">Client information</SectionTitle>
             <p className="muted">
               Tell us about your recently concluded transaction. You may leave personal details
-              (date, sex, age, region) blank. Fields marked <span className="req">*</span> are required.
+              (sex, age, region) blank. Fields marked <span className="req">*</span> are required.
             </p>
 
             <div className="field" data-invalid={!!errors.clientType}>
@@ -210,19 +216,23 @@ export default function SurveyForm({ token = "", initial = {}, hideHero = false,
 
             <div className="grid-3">
               <div className="field" data-invalid={!!errors.date}>
-                <label className="label" htmlFor="date">Date (optional)</label>
+                <label className="label" htmlFor="date">Date</label>
+                {/* Naka-fix sa petsa ngayon: hindi mababago at walang ibang petsang mapipili */}
                 <input
                   id="date"
-                  className="input"
+                  className="input input-fixed"
                   type="date"
+                  min={today()}
                   max={today()}
                   value={form.date}
-                  onChange={(e) => set("date", e.target.value)}
+                  readOnly
+                  aria-readonly="true"
+                  onKeyDown={(e) => e.preventDefault()}
                 />
                 <FieldError message={errors.date} />
               </div>
               <div className="field">
-                <span className="label">Sex (optional)</span>
+                <span className="label">Sex </span>
                 <div className="row row-sex">
                   {SEX.map((s) => (
                     <RadioBox
@@ -240,14 +250,14 @@ export default function SurveyForm({ token = "", initial = {}, hideHero = false,
                 <input
                   id="age"
                   className="input"
-                  type="number"
-                  min="0"
-                  max="120"
-                  step="1"
+                  type="text"
                   inputMode="numeric"
+                  pattern="[0-9]*"
+                  maxLength={2}
+                  autoComplete="off"
                   placeholder="Enter age"
                   value={form.age}
-                  onChange={(e) => set("age", e.target.value)}
+                  onChange={(e) => set("age", e.target.value.replace(/\D/g, "").slice(0, 2))}
                 />
                 <FieldError message={errors.age} />
               </div>

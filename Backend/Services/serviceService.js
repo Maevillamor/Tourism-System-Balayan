@@ -1,14 +1,14 @@
 // Business rules for service and availability setup (1.2.1).
 
 import * as M from '../Models/serviceModel.js';
-import { HttpError } from './appointmentService.js';
+import ValidationError from '../Utils/ValidationError.js';
 
 // Convert and validate service ID
 function validateId(id) {
   const value = Number(id);
 
   if (!Number.isInteger(value) || value <= 0) {
-    throw new HttpError(400, 'Invalid service ID.');
+    throw new ValidationError(400, 'Invalid service ID.');
   }
 
   return value;
@@ -35,7 +35,7 @@ function normalizeDays(value) {
     days.some((day) => !Number.isInteger(day) || day < 0 || day > 6) ||
     new Set(days).size !== days.length
   ) {
-    throw new HttpError(
+    throw new ValidationError(
       400,
       'Operating days must contain valid days from 0 (Sunday) to 6 (Saturday).'
     );
@@ -50,7 +50,7 @@ function normalizeActive(value, defaultValue = 1) {
   if ([true, 1, '1'].includes(value)) return 1;
   if ([false, 0, '0'].includes(value)) return 0;
 
-  throw new HttpError(400, 'Invalid service status.');
+  throw new ValidationError(400, 'Invalid service status.');
 }
 
 // Validate and prepare service information
@@ -145,7 +145,7 @@ function validateService(data, existing = {}) {
   }
 
   if (Object.keys(errors).length) {
-    throw new HttpError(400, 'Please check the service details.', errors);
+    throw new ValidationError(400, 'Please check the service details.', errors);
   }
 
   return {
@@ -185,7 +185,7 @@ export async function updateService(id, data) {
   const existing = await M.getServiceById(serviceId);
 
   if (!existing) {
-    throw new HttpError(404, 'Service not found.');
+    throw new ValidationError(404, 'Service not found.');
   }
 
   const service = validateService(data, existing);
@@ -203,7 +203,7 @@ export async function changeServiceStatus(id, active) {
   const existing = await M.getServiceById(serviceId);
 
   if (!existing) {
-    throw new HttpError(404, 'Service not found.');
+    throw new ValidationError(404, 'Service not found.');
   }
 
   return M.updateServiceStatus(serviceId, status);
@@ -215,7 +215,7 @@ export async function changeServiceStatus(id, active) {
 
 function validateDate(date) {
   if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-    throw new HttpError(400, 'Invalid date. Use YYYY-MM-DD format.');
+    throw new ValidationError(400, 'Invalid date. Use YYYY-MM-DD format.');
   }
 
   const [year, month, day] = date.split('-').map(Number);
@@ -227,7 +227,7 @@ function validateDate(date) {
     parsed.getUTCMonth() !== month - 1 ||
     parsed.getUTCDate() !== day
   ) {
-    throw new HttpError(400, 'Please enter a valid calendar date.');
+    throw new ValidationError(400, 'Please enter a valid calendar date.');
   }
 
   return date;
@@ -244,7 +244,7 @@ export async function listBlockedDates(serviceId) {
     const service = await M.getServiceById(id);
 
     if (!service) {
-      throw new HttpError(404, 'Service not found.');
+      throw new ValidationError(404, 'Service not found.');
     }
 
     return M.getBlockedDates(id);
@@ -265,41 +265,25 @@ export async function createBlockedDate(data) {
   const label = String(body.label || '').trim();
 
   if (label.length > 60) {
-    throw new HttpError(400, 'Blocked date label must not exceed 60 characters.');
+    throw new ValidationError(400, 'Blocked date label must not exceed 60 characters.');
   }
 
   const service = await M.getServiceById(serviceId);
 
   if (!service) {
-    throw new HttpError(404, 'Service not found.');
+    throw new ValidationError(404, 'Service not found.');
   }
 
-  return M.createBlockedDate({
-    service_id: serviceId,
-    date,
-    label: label || null
-  });
-}
-
-export async function createBlockedDatesForAllServices(data) {
-  const body = data || {};
-  const date = validateDate(body.date);
-  const label = String(body.label || '').trim();
-
-  if (label.length > 60) {
-    throw new HttpError(400, 'Blocked date label must not exceed 60 characters.');
+  try {
+    return await M.createBlockedDate({
+      service_id: serviceId,
+      date,
+      label: label || null
+    });
+  } catch (e) {
+    if (e.code === 'ER_DUP_ENTRY') throw new ValidationError(409, 'That date is already blocked for this service.');
+    throw e;
   }
-
-  const count = await M.createBlockedDatesForAllServices({
-    date,
-    label: label || null,
-  });
-
-  if (!count) {
-    throw new HttpError(400, 'No services are available to block.');
-  }
-
-  return { count };
 }
 
 // [Breakdown 1.2.1] Implement service and availability setup
@@ -311,7 +295,7 @@ export async function removeBlockedDate(id) {
   const deleted = await M.deleteBlockedDate(blockedDateId);
 
   if (!deleted) {
-    throw new HttpError(404, 'Blocked date not found.');
+    throw new ValidationError(404, 'Blocked date not found.');
   }
 
   return { message: 'Blocked date removed successfully.' };

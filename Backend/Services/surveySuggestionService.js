@@ -1,12 +1,9 @@
 import * as surveySuggestionModel from '../Models/surveySuggestionModel.js';
+import ValidationError from '../Utils/ValidationError.js';
 
 const isDate = (text) => /^\d{4}-\d{2}-\d{2}$/.test(text) && !Number.isNaN(Date.parse(text));
 
-const badRequest = (message) => {
-  const err = new Error(message);
-  err.status = 400;
-  return err;
-};
+const badRequest = (message) => new ValidationError(400, message);
 
 export const getSuggestions = async ({ from, to, search }) => {
   if (from && !isDate(from)) throw badRequest('Invalid start date. Use the format YYYY-MM-DD.');

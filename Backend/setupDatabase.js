@@ -1,10 +1,11 @@
 import 'dotenv/config';
 import mysql from 'mysql2/promise';
+import { dbSsl } from './Config/dbSsl.js';
 
 const DB = process.env.DB_NAME || 'visit_balayan';
 const STATUSES = ['Pending', 'Confirmed', 'Rescheduled', 'Declined', 'Cancelled', 'Completed', 'No-show'];
 const VISITOR_TYPES = ['Citizen', 'Student', 'Government', 'Business'];
-const TABLES = ['services', 'blocked_dates', 'appointments', 'appointment_history', 'admins', 'survey_responses', 'survey_links'];
+const TABLES = ['services', 'blocked_dates', 'appointments', 'appointment_history', 'admins', 'survey_responses', 'survey_links', 'rate_limits'];
 const importFrom = (process.argv.find((a) => a.startsWith('--import-from=')) || '').split('=')[1];
 
 let conn;
@@ -14,6 +15,7 @@ try {
     port: Number(process.env.DB_PORT) || 3306,
     user: process.env.DB_USER || 'root',
     password: process.env.DB_PASSWORD ?? process.env.DB_PASS ?? '',
+    ssl: dbSsl(),
   });
 } catch (e) {
   console.error(`Cannot connect to MySQL (${e.code || e.message}). Start MySQL in XAMPP and check DB_USER / DB_PASSWORD in Backend/.env.`);
@@ -31,6 +33,12 @@ const ensureColumn = async (table, cols, name, definition) => {
   if (cols[name]) return;
   await q(`ALTER TABLE \`${table}\` ADD COLUMN ${name} ${definition}`);
   console.log(`  + added ${table}.${name}`);
+};
+const ensureIndex = async (table, name, definition) => {
+  const [[r]] = await q('SELECT COUNT(*) c FROM information_schema.statistics WHERE table_schema=? AND table_name=? AND index_name=?', [DB, table, name]);
+  if (r.c) return;
+  await q(`ALTER TABLE \`${table}\` ADD ${definition}`);
+  console.log(`  + added index ${table}.${name}`);
 };
 
 await q(`CREATE DATABASE IF NOT EXISTS \`${DB}\` CHARACTER SET utf8mb4`);
@@ -68,8 +76,16 @@ await q(`CREATE TABLE IF NOT EXISTS blocked_dates (
   service_id INT NOT NULL,
   date DATE NOT NULL,
   label VARCHAR(60) NULL,
+  UNIQUE KEY uq_blocked_service_date (service_id, date),
   FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE CASCADE
 )`);
+{
+  // Tanggalin muna ang dobleng blocked date bago lagyan ng UNIQUE index
+  const [dup] = await q(`DELETE b1 FROM blocked_dates b1 JOIN blocked_dates b2
+    ON b1.service_id = b2.service_id AND b1.date = b2.date AND b1.id > b2.id`);
+  if (dup.affectedRows) console.log(`  - removed ${dup.affectedRows} duplicate blocked date(s)`);
+  await ensureIndex('blocked_dates', 'uq_blocked_service_date', 'UNIQUE KEY uq_blocked_service_date (service_id, date)');
+}
 
 // ---- appointments ----
 const statusColumn = `ENUM(${statusList}) NOT NULL DEFAULT 'Pending'`;
@@ -95,6 +111,14 @@ await q(`CREATE TABLE IF NOT EXISTS appointments (
   await ensureColumn('appointments', c, 'email', 'VARCHAR(120) NULL');
   await ensureColumn('appointments', c, 'status', statusColumn);
   await ensureColumn('appointments', c, 'created_at', 'TIMESTAMP DEFAULT CURRENT_TIMESTAMP');
+  // Attendance (dating idinadagdag ng server habang may request)
+  await ensureColumn('appointments', c, 'attendance', "ENUM('Arrived','Late','No-show') NULL");
+  await ensureColumn('appointments', c, 'attendance_at', 'DATETIME NULL');
+  await ensureIndex('appointments', 'idx_date_status', 'INDEX idx_date_status (date, status)');
+  // Lumang appointment na walang (o sirang) reference number
+  const [fixed] = await q(`UPDATE appointments SET reference = CONCAT('TOB-', YEAR(date), '-', LPAD(id, 4, '0'))
+    WHERE reference IS NULL OR reference NOT REGEXP '^TOB-[0-9]{4}-[0-9A-Z]{4,12}$'`);
+  if (fixed.affectedRows) console.log(`  ~ filled ${fixed.affectedRows} missing reference number(s)`);
   const fresh = await columnMap(DB, 'appointments');
   // Kailangan ng admin ang Declined / Cancelled / Completed na status
   if (fresh.status?.toLowerCase().startsWith('enum(') && STATUSES.some((s) => !fresh.status.includes(`'${s}'`))) {
@@ -119,6 +143,14 @@ await q(`CREATE TABLE IF NOT EXISTS appointment_history (
   INDEX idx_history (appointment_id),
   FOREIGN KEY (appointment_id) REFERENCES appointments(id) ON DELETE CASCADE
 )`);
+{
+  // Lumang table na walang 'No-show': pumapalya ang history entry ng no-show (strict mode)
+  const historyStatus = (await columnMap(DB, 'appointment_history')).status;
+  if (historyStatus?.toLowerCase().startsWith('enum(') && STATUSES.some((s) => !historyStatus.includes(`'${s}'`))) {
+    await q(`ALTER TABLE appointment_history MODIFY status ENUM(${statusList}) NOT NULL`);
+    console.log('  ~ appointment_history.status now accepts all statuses');
+  }
+}
 
 // ---- admins ----
 await q(`CREATE TABLE IF NOT EXISTS admins (
@@ -163,7 +195,7 @@ await q(`CREATE TABLE IF NOT EXISTS survey_responses (
 {
   const c = await columnMap(DB, 'survey_responses');
   await ensureColumn('survey_responses', c, 'response_type', 'VARCHAR(30) NULL');
-}
+  await q("UPDATE survey_responses SET response_type = 'Online Appointment' WHERE response_type = 'Online'");}
 
 // ---- survey_links (QR Code Generation)
 if (await tableExists(DB, 'survey_links') && !(await columnMap(DB, 'survey_links')).token) {
@@ -181,6 +213,14 @@ await q(`CREATE TABLE IF NOT EXISTS survey_links (
   FOREIGN KEY (appointment_id)
     REFERENCES appointments(id)
     ON DELETE CASCADE
+)`);
+
+// ---- rate_limits (login, survey gate, tracking at booking limits) ----
+await q(`CREATE TABLE IF NOT EXISTS rate_limits (
+  k VARCHAR(120) NOT NULL PRIMARY KEY,
+  hits INT NOT NULL DEFAULT 0,
+  reset_at DATETIME NOT NULL,
+  INDEX idx_rate_reset (reset_at)
 )`);
 
 // Sample na services/blocked dates (galing sa schema.sql) para sa bagong database lang

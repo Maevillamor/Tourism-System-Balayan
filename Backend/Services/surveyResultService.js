@@ -1,4 +1,5 @@
 import * as surveyResultModel from '../Models/surveyResultModel.js';
+import ValidationError from '../Utils/ValidationError.js';
 
 const SCALE = ['Strongly Disagree', 'Disagree', 'Neither Agree nor Disagree', 'Agree', 'Strongly Agree', 'N/A'];
 const AGE_GROUPS = ['19 or lower', '20-34', '35-49', '50-64', '65 or higher', 'Not stated'];
@@ -9,11 +10,7 @@ const isDate = (text) =>
   !Number.isNaN(Date.parse(text)) &&
   new Date(text).toISOString().slice(0, 10) === text;
 
-const badRequest = (message) => {
-  const err = new Error(message);
-  err.status = 400;
-  return err;
-};
+const badRequest = (message) => new ValidationError(400, message);
 
 const getAgeGroup = (age) => {
   if (age === null || age === undefined) return 'Not stated';

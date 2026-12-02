@@ -1,4 +1,3 @@
-// Landing page. Not mapped to a breakdown item; its buttons lead to Book (1.1.1) and Track (1.1.3).
 
 import '../style.css';
 import SurveyQRCard from '../Survey/SurveyQRCard.jsx';
@@ -11,26 +10,37 @@ export function HomeNav({
   onAbout,
   onContact,
   homePage = true,
+  current = '',
 }) {
   const sectionHref = (section) => `${homePage ? '' : '/'}#${section}`;
+  const here = (name) => (current === name ? 'page' : undefined);
+
+  // Sa ibang pahina (Survey, Track, Book), puwedeng i-click ang logo para bumalik sa Home.
+  const brand = (
+    <>
+      <img src="/balayanlogo.png" alt="Visit Balayan" />
+      <div>
+        <strong>Visit Balayan</strong>
+        <small>Tourism Office of Balayan</small>
+      </div>
+    </>
+  );
 
   return (
     <header className="home-nav">
-      <div className="home-brand">
-        <img src="/balayanlogo.png" alt="Visit Balayan" />
-        <div>
-          <strong>Visit Balayan</strong>
-          <small>Tourism Office of Balayan</small>
-        </div>
-      </div>
+      {homePage ? (
+        <div className="home-brand">{brand}</div>
+      ) : (
+        <a className="home-brand" href="/" onClick={onHome}>{brand}</a>
+      )}
 
-      <nav>
-        <a href={sectionHref('home')} onClick={homePage ? undefined : onHome}>Home</a>
-        <a href={sectionHref('survey')} onClick={homePage ? undefined : onSurvey}>Survey</a>
+      <nav aria-label="Main navigation">
+        <a href={sectionHref('home')} aria-current={here('home')} onClick={homePage ? undefined : onHome}>Home</a>
+        <a href={sectionHref('survey')} aria-current={here('survey')} onClick={homePage ? undefined : onSurvey}>Survey</a>
         <a href={sectionHref('about')} onClick={homePage ? undefined : onAbout}>About</a>
         <a href={sectionHref('contact')} onClick={homePage ? undefined : onContact}>Contact</a>
-        <button onClick={onTrack}>Track Appointment</button>
-        <button className="nav-book" onClick={onBook}>
+        <button aria-current={here('track')} onClick={onTrack}>Track Appointment</button>
+        <button className="nav-book" aria-current={here('book')} onClick={onBook}>
           Book Appointment
         </button>
       </nav>

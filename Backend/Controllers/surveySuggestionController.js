@@ -8,8 +8,8 @@ export const getSuggestions = async (req, res) => {
     res.status(200).json(result);
   } catch (e) {
     console.log(e);
-    res.status(e.status || 500).json({
-      message: e.status ? e.message : 'Unable to load the client suggestions.',
+    res.status(e.statusCode || 500).json({
+      message: e.statusCode ? e.message : 'Unable to load the client suggestions.',
     });
   }
 };

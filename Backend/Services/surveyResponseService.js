@@ -1,4 +1,5 @@
 import * as M from '../Models/surveyModel.js';
+import { surveyWhere } from '../Models/surveyFilters.js';
 
 // 2.2.2 Implement survey response management (Backend)
 
@@ -9,16 +10,12 @@ const COLUMNS = [
   'suggestions',
 ];
 
-const buildFilters = ({ from, to, service, clientType, responseType } = {}) => {
-  const where = [];
-  const params = [];
-  if (from) { where.push('DATE(survey_date) >= ?'); params.push(from); }
-  if (to) { where.push('DATE(survey_date) <= ?'); params.push(to); }
-  if (service) { where.push('service LIKE ?'); params.push(`%${service}%`); }
-  if (clientType) { where.push('client_type = ?'); params.push(clientType); }
-  if (responseType) { where.push('response_type = ?'); params.push(responseType); }
-  return { clause: where.length ? `WHERE ${where.join(' AND ')}` : '', params };
-};
+// Exact match na ang service dahil picker (dropdown) na ang gamit sa admin
+const buildFilters = ({ from, to, service, clientType, responseType } = {}) =>
+  surveyWhere({ from, to, service, clientType, responseType });
+
+// Listahan ng services na may survey response, para sa picker
+export const getServiceOptions = () => M.listServices();
 
 // List responses, optionally filtered by date range, service, client type, or response type
 export const getAllResponses = async (filters) => {

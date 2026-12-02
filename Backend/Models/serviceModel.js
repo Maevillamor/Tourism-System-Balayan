@@ -161,16 +161,6 @@ export async function createBlockedDate(data) {
   return rows[0] || null;
 }
 
-export async function createBlockedDatesForAllServices(data) {
-  const [result] = await pool.query(
-    `INSERT INTO blocked_dates (service_id, date, label)
-     SELECT id, ?, ? FROM services`,
-    [data.date, data.label || null]
-  );
-
-  return result.affectedRows;
-}
-
 // [Breakdown 1.2.1] Implement service and availability setup
 // Backend: SQL: delete blocked date
 // Delete a blocked date

@@ -13,5 +13,12 @@ export const insertResponse = async (values) =>
 export const listResponses = async (clause = '', params = []) =>
   (await pool.query(`SELECT * FROM survey_responses ${clause} ORDER BY id DESC`, params))[0];
 
+export const listServices = async () => {
+  const [rows] = await pool.query(
+    "SELECT DISTINCT service FROM survey_responses WHERE service IS NOT NULL AND service <> '' ORDER BY service"
+  );
+  return rows.map((row) => row.service);
+};
+
 export const findResponse = async (id) =>
   (await pool.query('SELECT * FROM survey_responses WHERE id = ?', [id]))[0][0] || null;

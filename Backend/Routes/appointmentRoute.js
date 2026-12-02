@@ -6,6 +6,8 @@ const router = Router();
 // [Breakdown 1.1.1] Implement appointment request submission
 // Backend: list active services for the "Book an Appointment" service dropdown (also used by 1.1.2)
 router.get('/services', C.getServices);
+// Earliest open slot per active service (home page "Next opening")
+router.get('/openings', C.getOpenings);
 // [Breakdown 1.1.2] Implement appointment availability checking
 // Backend: per-day status (available / full / closed) for one service and month
 router.get('/availability', C.getAvailability);

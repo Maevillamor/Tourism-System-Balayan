@@ -3,13 +3,14 @@
 import * as Auth from '../Services/authService.js';
 import * as Service from '../Services/serviceService.js';
 import * as Appointment from '../Models/appointmentModel.js';
-import * as AppointmentService from '../Services/appointmentService.js';
+import * as AppointmentService from '../Services/appointmentAdminService.js';
+import { clientIp } from '../Utils/rateLimit.js';
 
 const fail = (res, e) => {
-  if (!e.status) console.error(e);
+  if (!e.statusCode) console.error(e);
 
-  res.status(e.status || 500).json({
-    message: e.status ? e.message : 'Something went wrong.',
+  res.status(e.statusCode || 500).json({
+    message: e.statusCode ? e.message : 'Something went wrong.',
     errors: e.errors
   });
 };
@@ -20,7 +21,7 @@ const fail = (res, e) => {
 // Backend: personnel login handler
 export const login = async (req, res) => {
   try {
-    res.json(await Auth.login(req.body.username, req.body.password));
+    res.json(await Auth.login(req.body?.username, req.body?.password, clientIp(req)));
   } catch (e) {
     fail(res, e);
   }
@@ -138,19 +139,6 @@ export const createBlockedDate = async (req, res) => {
   }
 };
 
-export const createBlockedDatesForAllServices = async (req, res) => {
-  try {
-    const result = await Service.createBlockedDatesForAllServices(req.body);
-
-    res.status(201).json({
-      message: 'Blocked date added for all services.',
-      count: result.count,
-    });
-  } catch (e) {
-    fail(res, e);
-  }
-};
-
 // [Breakdown 1.2.1] Implement service and availability setup
 // Backend: remove blocked date
 // Delete a blocked date
@@ -171,10 +159,8 @@ export const deleteBlockedDate = async (req, res) => {
 // Backend: also used by the schedule views
 export const getAppointments = async (req, res) => {
   try {
-    const appointments = await Appointment.listAppointments({
-      status: req.query.status,
-      date: req.query.date,
-    });
+    const { status, date, from, to, serviceId } = req.query;
+    const appointments = await Appointment.listAppointments({ status, date, from, to, serviceId });
 
     res.json(appointments);
   } catch (e) {

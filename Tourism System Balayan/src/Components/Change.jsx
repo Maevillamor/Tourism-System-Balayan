@@ -26,6 +26,10 @@ export default function Change({ reference, onBack, onDone }) {
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [cError, setCError] = useState('');
+  // The backend only accepts changes with the mobile number used when booking
+  const [mobile, setMobile] = useState('');
+  const mobileOk = /^09\d{9}$/.test(mobile);
+  const MOBILE_MSG = 'Enter the 11-digit mobile number you used when booking.';
 
   useEffect(() => {
     getAppointment(reference)
@@ -46,10 +50,11 @@ export default function Change({ reference, onBack, onDone }) {
   // [Breakdown 1.1.3] Implement appointment status tracking, rescheduling, and cancellation
   // Frontend: submit new date/time
   const reschedule = async () => {
+    if (!mobileOk) return setError(MOBILE_MSG);
     if (!date || !time) return setError('Choose a new date and time.');
     setBusy('r'); setError('');
     try {
-      await rescheduleAppointment(reference, { date, time, reason });
+      await rescheduleAppointment(reference, { date, time, reason, mobile });
       onDone('Your appointment has been rescheduled. The office will review the new schedule.');
     } catch (e) { setError(e.message); setBusy(''); }
   };
@@ -57,11 +62,12 @@ export default function Change({ reference, onBack, onDone }) {
   // [Breakdown 1.1.3] Implement appointment status tracking, rescheduling, and cancellation
   // Frontend: submit cancellation with reason
   const cancel = async () => {
+    if (!mobileOk) return setCError(MOBILE_MSG);
     if (!cReason) return setCError('Select a reason for cancelling.');
     if (!window.confirm('Cancel this appointment? This cannot be undone.')) return;
     setBusy('c'); setCError('');
     try {
-      await cancelAppointment(reference, { reason: cReason, remarks: cRemarks });
+      await cancelAppointment(reference, { reason: cReason, remarks: cRemarks, mobile });
       onDone('Your appointment has been cancelled.');
     } catch (e) { setCError(e.message); setBusy(''); }
   };
@@ -89,6 +95,14 @@ export default function Change({ reference, onBack, onDone }) {
       {!appt.canChange ? (
         <p className="notice warn" role="alert">{appt.changeNotice}</p>
       ) : (
+        <>
+        <section className="card">
+          <label className="field">Mobile number used when booking
+            <input type="tel" inputMode="numeric" autoComplete="tel-national" placeholder="09XX XXX XXXX"
+              value={mobile} onChange={(e) => { setMobile(e.target.value.replace(/\D/g, '').slice(0, 11)); setError(''); setCError(''); }} />
+          </label>
+          <p className="hint">Needed to reschedule or cancel, so only the person who booked can change it.</p>
+        </section>
         <div className="change-grid">
           <section className="card">
             <h2>Reschedule</h2>
@@ -155,6 +169,7 @@ export default function Change({ reference, onBack, onDone }) {
             <button className="link keep" onClick={onBack}>Keep my appointment</button>
           </section>
         </div>
+        </>
       )}
     </>
   );

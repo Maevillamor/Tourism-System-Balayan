@@ -1547,10 +1547,24 @@ textarea {
 }
 
 .home-nav {
-  position: sticky;
-  top: 0;
-  backdrop-filter: blur(12px);
+  /* Hindi fixed/sticky: sumasabay sa pag-scroll ng pahina */
+  position: relative;
   border-bottom-color: var(--line);
+}
+
+a.home-brand {
+  color: inherit;
+  text-decoration: none;
+}
+
+.home-nav nav a[aria-current="page"],
+.home-nav button[aria-current="page"]:not(.nav-book) {
+  background: #edf4ff;
+  color: #1761b1;
+}
+
+.home-nav button.nav-book[aria-current="page"] {
+  background: #124f94;
 }
 
 .home-nav nav a,

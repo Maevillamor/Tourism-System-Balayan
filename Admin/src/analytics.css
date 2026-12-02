@@ -232,3 +232,22 @@
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+/* Malinaw na label para sa Appointments section (hindi mukhang buong Analytics page ang period switch) */
+.analytics-page-title .sub { margin-bottom: 20px; }
+
+.analytics-appointments-heading { margin-bottom: 14px; }
+.analytics-appointments-heading h2 { margin: 6px 0 4px; font-size: 24px; color: var(--navy); }
+.analytics-appointments-heading .sub { margin-bottom: 0; }
+
+.analytics-eyebrow {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--navy);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}

@@ -8,8 +8,8 @@ export const getSurveyResults = async (req, res) => {
     res.status(200).json(results);
   } catch (e) {
     console.log(e);
-    res.status(e.status || 500).json({
-      message: e.status ? e.message : 'Unable to load the survey results.',
+    res.status(e.statusCode || 500).json({
+      message: e.statusCode ? e.message : 'Unable to load the survey results.',
     });
   }
 };

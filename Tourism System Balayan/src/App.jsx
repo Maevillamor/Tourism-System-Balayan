@@ -62,6 +62,7 @@ export default function App() {
   // sa SurveyGate (matapos ma-verify ang reference number), hindi sa URL.
   const [gateToken, setGateToken] = useState('');
   const activeSurveyToken = gateToken;
+  const [surveyDone, setSurveyDone] = useState(false);
 
   // Kung may ?token= sa link (lumang QR/link), tanggalin ito sa address bar at huwag gamitin.
   useEffect(() => {
@@ -116,6 +117,11 @@ export default function App() {
   // Open Survey.
   const goSurvey = (e) => {
     e?.preventDefault();
+    // Gamit na ang link ng natapos na survey: sa susunod na bukas, hihingi ulit ng reference number.
+    if (surveyDone) {
+      setGateToken('');
+      setSurveyDone(false);
+    }
     window.history.replaceState(null, '', '/#survey');
     setView('survey');
   };
@@ -156,71 +162,17 @@ export default function App() {
         />
       )}
 
-      {/* NAVIGATION (nakatago kapag nasa loob na ng survey matapos ang reference number) */}
-      {view !== 'home' && view !== 'book' && !(view === 'survey' && activeSurveyToken) && (
-        <header className="topbar">
-          <div
-            className="brand"
-            onClick={goHome}
-            style={{ cursor: 'pointer' }}
-          >
-            <img
-              src="/balayanlogo.png"
-              alt="Visit Balayan logo"
-              className="logo"
-            />
-
-            <div>
-              <strong>Visit Balayan</strong>
-              <small>Tourism Office of Balayan</small>
-            </div>
-          </div>
-
-          <nav>
-            <a href="/" onClick={(e) => {
-              e.preventDefault();
-              goHome();
-            }}>
-              Home
-            </a>
-
-            <a
-              className={view === 'survey' ? 'active' : ''}
-              href="/#survey"
-              onClick={goSurvey}
-            >
-              Survey
-            </a>
-
-            <a
-              className={view === 'book' ? 'active' : ''}
-              href="#book"
-              onClick={goBook}
-            >
-              Book Appointment
-            </a>
-
-            <a
-              className={
-                view === 'track' || view === 'change'
-                  ? 'active'
-                  : ''
-              }
-              href="#track"
-              onClick={(e) => {
-                e.preventDefault();
-                goTrack();
-              }}
-            >
-              Track Appointment
-            </a>
-          </nav>
-        </header>
-      )}
-
-      {view === 'book' && (
+      {/* HEADER NG LANDING PAGE: nandito sa lahat ng pahina (Survey, Track, Book...)
+          para laging may mapupuntahan, kahit pagkatapos magsagot ng survey. */}
+      {view !== 'home' && (
         <HomeNav
           homePage={false}
+          current={
+            view === 'survey' ? 'survey'
+              : view === 'track' || view === 'change' ? 'track'
+              : view === 'book' ? 'book'
+              : ''
+          }
           onBook={goBook}
           onTrack={() => goTrack()}
           onHome={(e) => {
@@ -239,18 +191,7 @@ export default function App() {
           {activeSurveyToken
             ? <SurveyLanding
                 token={activeSurveyToken}
-                navActions={{
-                  onHome: (e) => {
-                    e.preventDefault();
-                    goHome();
-                  },
-                  onSurvey: goSurvey,
-                  onBook: goBook,
-                  onTrack: (e) => {
-                    e.preventDefault();
-                    goTrack();
-                  },
-                }}
+                onDone={() => setSurveyDone(true)}
               />
             : <SurveyGate onVerified={setGateToken} onBack={goHome} />}
         </div>
