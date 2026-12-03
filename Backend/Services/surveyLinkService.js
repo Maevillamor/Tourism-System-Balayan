@@ -4,7 +4,7 @@ import * as Link from '../Models/surveyLinkModel.js';
 import * as Appt from '../Models/appointmentModel.js';
 import ValidationError from '../Utils/ValidationError.js';
 
-const baseUrl = () => (process.env.SURVEY_BASE_URL || 'http://localhost:5173').replace(/\/$/, '');
+const baseUrl = () => (process.env.SURVEY_BASE_URL || 'https://tourismsystembalayan-two.vercel.app').replace(/\/$/, '');
 const QR_OPTIONS = { width: 400, margin: 2, errorCorrectionLevel: 'M', color: { dark: '#0b3b3c', light: '#ffffff' } };
 const apptDays = () => Number(process.env.SURVEY_LINK_DAYS) || 14;
 
